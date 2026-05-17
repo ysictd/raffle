@@ -253,14 +253,23 @@
             bottom: 15px;
             right: 15px;
             font-size: 1.5rem;
-            background: none;
-            border: none;
-            color: rgba(255, 255, 255, 0.8);
-            padding: 8px;
+            background: #333333;
+            border: 1px solid #4a4a4a;
+            border-radius: 8px;
+            color: #ffffff;
+            width: 44px;
+            height: 44px;
+            padding: 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.3s, color 0.3s, background-color 0.3s;
         }
 
         .fullscreen-btn:hover {
-            color: #ffcc00;
+            color: #ffffff;
+            background: #444444;
+            transform: scale(1.1);
         }
 
         .arrow.faded, .fullscreen-btn.faded {
@@ -1545,13 +1554,14 @@
     <script>
         // Firebase configuration
         const firebaseConfig = {
-            apiKey: "AIzaSyC5Vuf0oNnh4imHtZs9jnkVWC9VxrDkLjA",
-            authDomain: "makysdraw-87237.firebaseapp.com",
-            databaseURL: "https://makysdraw-87237-default-rtdb.firebaseio.com",
-            projectId: "makysdraw-87237",
-            storageBucket: "makysdraw-87237.firebasestorage.app",
-            messagingSenderId: "1044977366090",
-            appId: "1:1044977366090:web:37af3eaa9c3f5bfc7822b3"
+            apiKey: "AIzaSyBOpFjJloTWNmyAusRi-HERGuNQxTp5gy8",
+            authDomain: "raffle-a16f3.firebaseapp.com",
+            databaseURL: "https://raffle-a16f3-default-rtdb.firebaseio.com",
+            projectId: "raffle-a16f3",
+            storageBucket: "raffle-a16f3.firebasestorage.app",
+            messagingSenderId: "165469186781",
+            appId: "1:165469186781:web:0f7186266555164009c934",
+            measurementId: "G-ST76KRC3LH"
         };
 
         // Initialize Firebase

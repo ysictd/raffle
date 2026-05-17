@@ -122,6 +122,18 @@
             background: linear-gradient(135deg, #064e3b 0%, #065f46 100%);
             border-color: #10b981;
         }
+        .item-card.forbidden-item {
+            border-color: #dc3545;
+            background: linear-gradient(135deg, rgba(220, 53, 69, 0.12), rgba(255, 255, 255, 0.02));
+        }
+        .forbidden-badge {
+            display: inline-block;
+            margin-top: 6px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            letter-spacing: 0.02em;
+            color: #ffb3be;
+        }
 
         /* UPDATED: Improved item number styling */
         .item-number {
@@ -142,7 +154,7 @@
         /* UPDATED: Enlarged and improved item content */
         .item-content {
             font-weight: 600;
-            font-size: 18px;
+            font-size: 42px;
             color: var(--text-color);
             line-height: 1.4;
             margin: 10px 0;
@@ -412,41 +424,29 @@
         
         <!-- Stats Section -->
         <div class="row mb-4">
-            <div class="col-md-4">
+            <div class="col-md-3">
                 <div class="stats-card">
                     <h5>Total Scanned</h5>
                     <h2 id="total-count" class="text-primary">0</h2>
                 </div>
             </div>
-            <div class="col-md-4">
+            <div class="col-md-3">
                 <div class="stats-card">
                     <h5>Unique Items</h5>
                     <h2 id="unique-count" class="text-success">0</h2>
                 </div>
             </div>
-            <div class="col-md-4">
+            <div class="col-md-3">
                 <div class="stats-card">
                     <h5>Duplicates Blocked</h5>
                     <h2 id="duplicate-count" class="text-warning">0</h2>
                 </div>
             </div>
-        </div>
-
-        <!-- Scanned Items Display -->
-        <div class="search-container">
-            <div class="d-flex justify-content-between align-items-center mb-3">
-                <h3>📦 All Scanned Items (Unique Only)</h3>
-                <span class="badge bg-primary" id="display-count">0 items</span>
-            </div>
-            
-            <div id="searchResults" style="display: none;" class="alert alert-info mb-3">
-                Search results for: "<span id="searchTerm"></span>" 
-                (<span id="searchResultsCount">0</span> items found)
-                <button class="btn btn-sm btn-outline-info ms-2" onclick="clearSearch()">Show All</button>
-            </div>
-            
-            <div id="itemsContainer">
-                <!-- Items will be displayed here -->
+            <div class="col-md-3">
+                <div class="stats-card">
+                    <h5>Forbidden Scanned</h5>
+                    <h2 id="forbidden-count" class="text-danger">0</h2>
+                </div>
             </div>
         </div>
 
@@ -502,6 +502,50 @@
             </div>
         </div>
 
+        <!-- Scanned Items Display -->
+        <div class="search-container">
+            <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                <h3 class="mb-0">📦 All Scanned Items (Unique Only)</h3>
+                <div class="d-flex align-items-center flex-wrap gap-2">
+                    <span class="badge bg-primary" id="display-count">0 items</span>
+                    <button type="button" class="btn btn-outline-danger btn-sm" id="clearAllScansBtn" title="Remove every scanned ticket from Firebase so you can restart scanning">
+                        <i class="bi bi-trash"></i> Clear all scans
+                    </button>
+                </div>
+            </div>
+            
+            <div id="searchResults" style="display: none;" class="alert alert-info mb-3">
+                Search results for: "<span id="searchTerm"></span>" 
+                (<span id="searchResultsCount">0</span> items found)
+                <button class="btn btn-sm btn-outline-info ms-2" onclick="clearSearch()">Show All</button>
+            </div>
+            
+            <div id="itemsContainer">
+                <!-- Items will be displayed here -->
+            </div>
+        </div>
+
+        <!-- Forbidden entries: manage list here; scans still accepted, excluded from draw -->
+        <div class="search-container" id="forbiddenManagerCard">
+            <h3>Forbidden Numbers / Entries</h3>
+            <p class="text-muted mb-2" style="font-size: 0.9rem;">
+                Edit or import ineligible ticket numbers. Guests can still scan; items show as forbidden below and are excluded from the lucky draw pool.
+            </p>
+            <div class="d-flex flex-wrap gap-2 mb-3">
+                <span class="badge bg-danger">Forbidden List: <span id="scannerForbiddenTotalCount">0</span></span>
+                <span class="badge bg-warning text-dark">Forbidden Scanned: <span id="scannerForbiddenHitCount">0</span></span>
+                <span class="badge bg-info text-dark">Remaining Not Yet Scanned: <span id="scannerForbiddenRemainingCount">0</span></span>
+            </div>
+            <label for="scannerForbiddenImportInput" class="form-label">Import CSV/TXT</label>
+            <input type="file" id="scannerForbiddenImportInput" class="form-control" accept=".csv,.txt,text/plain">
+            <small id="scannerForbiddenImportSummary" class="text-muted d-block mt-2">No import processed yet.</small>
+            <label for="scannerForbiddenTextarea" class="form-label mt-3">Manual edit (comma, newline, or semicolon separated)</label>
+            <textarea class="form-control" id="scannerForbiddenTextarea" rows="4" placeholder="e.g. A1023, A2044"></textarea>
+            <button type="button" class="btn btn-danger mt-2" id="scannerForbiddenSaveBtn">
+                <i class="bi bi-slash-circle"></i> Save Forbidden List
+            </button>
+        </div>
+
         <!-- Search Section -->
         <div class="search-container">
             <h5>🔍 Search Items</h5>
@@ -535,13 +579,14 @@
     <script>
         // Firebase Configuration
         const firebaseConfig = {
-            apiKey: "AIzaSyC5Vuf0oNnh4imHtZs9jnkVWC9VxrDkLjA",
-            authDomain: "makysdraw-87237.firebaseapp.com",
-            databaseURL: "https://makysdraw-87237-default-rtdb.firebaseio.com",
-            projectId: "makysdraw-87237",
-            storageBucket: "makysdraw-87237.firebasestorage.app",
-            messagingSenderId: "1044977366090",
-            appId: "1:1044977366090:web:37af3eaa9c3f5bfc7822b3"
+            apiKey: "AIzaSyBOpFjJloTWNmyAusRi-HERGuNQxTp5gy8",
+            authDomain: "raffle-a16f3.firebaseapp.com",
+            databaseURL: "https://raffle-a16f3-default-rtdb.firebaseio.com",
+            projectId: "raffle-a16f3",
+            storageBucket: "raffle-a16f3.firebasestorage.app",
+            messagingSenderId: "165469186781",
+            appId: "1:165469186781:web:0f7186266555164009c934",
+            measurementId: "G-ST76KRC3LH"
         };
 
         // Initialize Firebase
@@ -556,11 +601,14 @@
         let isProcessing = false;
         let lastAddedItemId = null;
         let isDarkMode = false;
+        let forbiddenItemsSet = new Set();
+        let forbiddenItemsArr = [];
 
         // Initialize the app
         document.addEventListener('DOMContentLoaded', function() {
             setupFirebaseListeners();
             setupEventListeners();
+            setupForbiddenManagerListeners();
             initializeDatabase();
             initializeTheme();
         });
@@ -628,26 +676,141 @@
         // Set up Firebase real-time listeners
         function setupFirebaseListeners() {
             const itemsRef = database.ref('drawResults/items');
+            const forbiddenRef = database.ref('drawResults/forbiddenItems');
             
             itemsRef.on('value', (snapshot) => {
-                const itemsData = snapshot.val();
+                const itemsData = toArray(snapshot.val());
                 allItems = [];
+                if (itemsData.length === 0) {
+                    duplicatesBlocked = 0;
+                }
                 
-                if (itemsData && Array.isArray(itemsData)) {
+                if (itemsData.length > 0) {
                     itemsData.forEach((item, index) => {
+                        const content = getItemContent(item);
+                        if (!content) return;
+                        const normalized = normalizeTicket(content);
                         allItems.push({
                             id: index,
-                            content: String(item),
+                            content: content,
                             timestamp: Date.now(),
                             scannedBy: 'Scanner',
                             scanNumber: index + 1,
-                            displayNumber: index + 1
+                            displayNumber: index + 1,
+                            normalized: normalized,
+                            isForbidden: forbiddenItemsSet.has(normalized)
                         });
                     });
                 }
                 
                 updateDisplay();
                 updateStats();
+                updateForbiddenManagerStats();
+            });
+
+            forbiddenRef.on('value', (snapshot) => {
+                applyForbiddenSnapshot(snapshot.val());
+            });
+        }
+
+        function dedupeTokenList(tokens) {
+            const seen = new Set();
+            const out = [];
+            tokens.forEach((t) => {
+                const key = normalizeTicket(t);
+                if (!key || seen.has(key)) return;
+                seen.add(key);
+                out.push(String(t).trim());
+            });
+            return out;
+        }
+
+        function parseForbiddenText(rawText) {
+            return dedupeTokenList(
+                String(rawText || '')
+                    .split(/[\n,;]+/)
+                    .map((s) => s.trim())
+                    .filter(Boolean)
+            );
+        }
+
+        function applyForbiddenSnapshot(val) {
+            const raw = toArray(val);
+            forbiddenItemsArr = dedupeTokenList(raw.map((item) => getItemContent(item)).filter(Boolean));
+            forbiddenItemsSet = new Set(forbiddenItemsArr.map((x) => normalizeTicket(x)));
+            const ta = document.getElementById('scannerForbiddenTextarea');
+            if (ta && document.activeElement !== ta) {
+                ta.value = forbiddenItemsArr.join('\n');
+            }
+            allItems = allItems.map((item) => ({
+                ...item,
+                isForbidden: forbiddenItemsSet.has(item.normalized)
+            }));
+            updateDisplay();
+            updateStats();
+            updateForbiddenManagerStats();
+        }
+
+        function updateForbiddenManagerStats() {
+            const totalEl = document.getElementById('scannerForbiddenTotalCount');
+            const hitEl = document.getElementById('scannerForbiddenHitCount');
+            const remEl = document.getElementById('scannerForbiddenRemainingCount');
+            const total = forbiddenItemsArr.length;
+            const scannedUnique = new Set();
+            allItems.forEach((item) => {
+                if (forbiddenItemsSet.has(item.normalized)) scannedUnique.add(item.normalized);
+            });
+            const hit = scannedUnique.size;
+            const rem = Math.max(0, total - hit);
+            if (totalEl) totalEl.textContent = String(total);
+            if (hitEl) hitEl.textContent = String(hit);
+            if (remEl) remEl.textContent = String(rem);
+        }
+
+        function setupForbiddenManagerListeners() {
+            document.getElementById('scannerForbiddenSaveBtn').addEventListener('click', () => {
+                const ta = document.getElementById('scannerForbiddenTextarea');
+                const list = parseForbiddenText(ta ? ta.value : '');
+                if (ta) ta.value = list.join('\n');
+                database.ref('drawResults').update({ forbiddenItems: list });
+                alert('Forbidden list saved (' + list.length + ' entries).');
+            });
+
+            document.getElementById('scannerForbiddenImportInput').addEventListener('change', (evt) => {
+                const file = evt.target && evt.target.files && evt.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const imported = parseForbiddenText(e && e.target ? e.target.result : '');
+                    const existingSet = new Set(forbiddenItemsArr.map((x) => normalizeTicket(x)));
+                    let added = 0;
+                    imported.forEach((val) => {
+                        const key = normalizeTicket(val);
+                        if (!existingSet.has(key)) {
+                            existingSet.add(key);
+                            forbiddenItemsArr.push(val);
+                            added++;
+                        }
+                    });
+                    forbiddenItemsArr = dedupeTokenList(forbiddenItemsArr);
+                    forbiddenItemsSet = new Set(forbiddenItemsArr.map((x) => normalizeTicket(x)));
+                    const ta = document.getElementById('scannerForbiddenTextarea');
+                    if (ta) ta.value = forbiddenItemsArr.join('\n');
+                    database.ref('drawResults').update({ forbiddenItems: forbiddenItemsArr });
+                    const summary = document.getElementById('scannerForbiddenImportSummary');
+                    if (summary) {
+                        summary.textContent =
+                            'Imported: ' + imported.length + ', Added: ' + added + ', Duplicates/Existing: ' + (imported.length - added) + '.';
+                    }
+                    allItems = allItems.map((item) => ({
+                        ...item,
+                        isForbidden: forbiddenItemsSet.has(item.normalized)
+                    }));
+                    updateDisplay();
+                    updateStats();
+                    updateForbiddenManagerStats();
+                };
+                reader.readAsText(file);
             });
         }
 
@@ -671,6 +834,36 @@
                     searchItems();
                 }
             });
+
+            const clearAllScansBtn = document.getElementById('clearAllScansBtn');
+            if (clearAllScansBtn) {
+                clearAllScansBtn.addEventListener('click', clearAllScansInDatabase);
+            }
+        }
+
+        function clearAllScansInDatabase() {
+            const ok = window.confirm(
+                'Remove every scanned ticket from the database (including tickets that were marked forbidden when scanned)?\n\n' +
+                'This uses the same list as the draw console "Items" pool, so that list will be emptied too.\n\n' +
+                'This cannot be undone. The forbidden definition list below is not changed; clear that separately if you need a full reset.\n\n' +
+                'Padam semua tiket yang diimbas?'
+            );
+            if (!ok) return;
+
+            const btn = document.getElementById('clearAllScansBtn');
+            if (btn) btn.disabled = true;
+
+            database.ref('drawResults/items').set([])
+                .then(() => {
+                    lastAddedItemId = null;
+                    clearSearch();
+                    if (btn) btn.disabled = false;
+                })
+                .catch((err) => {
+                    if (btn) btn.disabled = false;
+                    console.error(err);
+                    alert('Could not clear scans: ' + (err && err.message ? err.message : String(err)));
+                });
         }
 
         function getScannerInputToProcess(sourceInput) {
@@ -724,21 +917,18 @@
 
             database.ref('drawResults/items').once('value')
                 .then((snapshot) => {
-                    let currentItems = snapshot.val() || [];
-
-                    if (!Array.isArray(currentItems)) {
-                        currentItems = [];
-                    }
+                    let currentItems = toArray(snapshot.val());
+                    const normalizedContent = normalizeTicket(content);
 
                     const isDuplicate = currentItems.some(item =>
-                        String(item).toLowerCase() === content.toLowerCase()
+                        normalizeTicket(getItemContent(item)) === normalizedContent
                     );
 
                     if (isDuplicate) {
                         duplicatesBlocked++;
 
                         const originalIndex = currentItems.findIndex(item =>
-                            String(item).toLowerCase() === content.toLowerCase()
+                            normalizeTicket(getItemContent(item)) === normalizedContent
                         );
                         const originalNumber = originalIndex + 1;
 
@@ -760,9 +950,16 @@
                 .then((result) => {
                     if (result) {
                         const scanNumber = allItems.length + 1;
+                        const normalizedContent = normalizeTicket(content);
+                        const isForbidden = forbiddenItemsSet.has(normalizedContent);
 
                         document.getElementById('success-alert').style.display = 'block';
-                        showScanIndicator(`Added as item #${scanNumber}`, 'success');
+                        showScanIndicator(
+                            isForbidden
+                                ? `Added as item #${scanNumber} (FORBIDDEN)`
+                                : `Added as item #${scanNumber}`,
+                            isForbidden ? 'warning' : 'success'
+                        );
 
                         const newItem = {
                             id: allItems.length,
@@ -770,7 +967,9 @@
                             timestamp: Date.now(),
                             scannedBy: getRandomUser(),
                             scanNumber: scanNumber,
-                            displayNumber: scanNumber
+                            displayNumber: scanNumber,
+                            normalized: normalizedContent,
+                            isForbidden: isForbidden
                         };
 
                         allItems.push(newItem);
@@ -812,9 +1011,9 @@
             const seenContent = new Set();
             
             allItems.forEach(item => {
-                const contentLower = item.content.toLowerCase();
-                if (!seenContent.has(contentLower)) {
-                    seenContent.add(contentLower);
+                const dedupeKey = item.normalized || normalizeTicket(item.content);
+                if (!seenContent.has(dedupeKey)) {
+                    seenContent.add(dedupeKey);
                     uniqueItems.push(item);
                 }
             });
@@ -832,11 +1031,13 @@
                 let cardClass = 'item-card';
                 if (isHighlighted) cardClass += ' highlighted';
                 if (isNewItem) cardClass += ' new-item';
+                if (item.isForbidden) cardClass += ' forbidden-item';
                 
                 html += `
                     <div class="${cardClass}">
                         <div class="item-number">#${item.displayNumber || item.scanNumber}</div>
                         <div class="item-content">${escapeHtml(item.content)}</div>
+                        ${item.isForbidden ? '<div class="forbidden-badge">FORBIDDEN / EXCLUDED FROM DRAW</div>' : ''}
                     </div>
                 `;
             });
@@ -861,12 +1062,17 @@
             
             const uniqueContent = new Set();
             allItems.forEach(item => {
-                uniqueContent.add(item.content.toLowerCase());
+                uniqueContent.add(item.normalized || normalizeTicket(item.content));
             });
             
             const uniqueItems = Array.from(uniqueContent).length;
             document.getElementById('unique-count').textContent = uniqueItems;
             document.getElementById('duplicate-count').textContent = duplicatesBlocked;
+            let forbiddenUnique = 0;
+            uniqueContent.forEach((k) => {
+                if (forbiddenItemsSet.has(k)) forbiddenUnique++;
+            });
+            document.getElementById('forbidden-count').textContent = forbiddenUnique;
         }
 
         // Search items
@@ -937,9 +1143,9 @@
             const seenContent = new Set();
             
             allItems.forEach(item => {
-                const contentLower = item.content.toLowerCase();
-                if (!seenContent.has(contentLower)) {
-                    seenContent.add(contentLower);
+                const dedupeKey = item.normalized || normalizeTicket(item.content);
+                if (!seenContent.has(dedupeKey)) {
+                    seenContent.add(dedupeKey);
                     uniqueItems.push(item);
                 }
             });
@@ -972,6 +1178,27 @@
             const div = document.createElement('div');
             div.textContent = text;
             return div.innerHTML;
+        }
+
+        function normalizeTicket(value) {
+            return String(value || '').trim().toLowerCase();
+        }
+
+        function getItemContent(item) {
+            if (item == null) return '';
+            if (typeof item === 'object' && item !== null) {
+                if (item.content != null) return String(item.content).trim();
+                if (item.data != null) return String(item.data).trim();
+            }
+            return String(item).trim();
+        }
+
+        function toArray(raw) {
+            if (Array.isArray(raw)) return raw;
+            if (!raw || typeof raw !== 'object') return [];
+            return Object.keys(raw)
+                .sort((a, b) => Number(a) - Number(b))
+                .map((k) => raw[k]);
         }
 
         console.log('QR Scanner Ready!');

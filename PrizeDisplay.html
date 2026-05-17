@@ -37,14 +37,32 @@
             overflow: hidden;
         }
 
-        .grid-container {
+        .grid-shell {
             flex: 1;
             min-height: 0;
-            display: grid;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Match displayPrize.html: per-page layers with opacity crossfade */
+        .grid-page {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            min-height: 0;
+            opacity: 0;
+            transition: opacity 0.5s ease-in-out;
+            display: none;
             grid-template-columns: repeat(5, 1fr);
             grid-template-rows: repeat(5, 1fr);
             gap: 2px;
             padding: 2px;
+        }
+
+        .grid-page.active {
+            opacity: 1;
+            z-index: 10;
         }
 
         .prize-cell {
@@ -124,6 +142,8 @@
         .ctrl-bar .page-indicator {
             font-size: 0.9rem;
             color: var(--text-muted);
+            min-width: 4.5rem;
+            text-align: center;
         }
 
         .ctrl-bar button {
@@ -145,13 +165,13 @@
         .empty-placeholder { color: var(--text-muted); font-size: 1.2rem; }
 
         @media (max-width: 900px) {
-            .grid-container {
+            .grid-page {
                 grid-template-columns: repeat(3, 1fr);
                 grid-template-rows: repeat(9, 1fr);
             }
         }
         @media (max-width: 600px) {
-            .grid-container {
+            .grid-page {
                 grid-template-columns: repeat(2, 1fr);
                 grid-template-rows: repeat(13, 1fr);
                 gap: 2px;
@@ -164,12 +184,12 @@
 <body>
     <script>if(!sessionStorage.getItem('staffAuth'))location.replace('StaffLogin.html');</script>
     <main class="main">
-        <div id="gridContainer" class="grid-container"></div>
+        <div class="grid-shell" id="gridShell"></div>
     </main>
 
     <div class="ctrl-bar" id="ctrlBar">
         <button onclick="prevPage()" title="Previous"><i class="fas fa-chevron-left"></i></button>
-        <span class="page-indicator" id="pageIndicator">(1/12)</span>
+        <span class="page-indicator" id="pageIndicator">(1/10)</span>
         <button onclick="nextPage()" title="Next"><i class="fas fa-chevron-right"></i></button>
         <a href="index.html" title="Home"><i class="fas fa-home"></i></a>
         <button onclick="toggleFullscreen()" title="Fullscreen"><i class="fas fa-expand" id="fsIcon"></i></button>
@@ -181,55 +201,137 @@
     <script src="https://www.gstatic.com/firebasejs/9.21.0/firebase-database-compat.js"></script>
     <script>
         const firebaseConfig = {
-            apiKey: "AIzaSyC5Vuf0oNnh4imHtZs9jnkVWC9VxrDkLjA",
-            authDomain: "makysdraw-87237.firebaseapp.com",
-            databaseURL: "https://makysdraw-87237-default-rtdb.firebaseio.com",
-            projectId: "makysdraw-87237",
-            storageBucket: "makysdraw-87237.firebasestorage.app",
-            messagingSenderId: "1044977366090",
-            appId: "1:1044977366090:web:37af3eaa9c3f5bfc7822b3"
+            apiKey: "AIzaSyBOpFjJloTWNmyAusRi-HERGuNQxTp5gy8",
+            authDomain: "raffle-a16f3.firebaseapp.com",
+            databaseURL: "https://raffle-a16f3-default-rtdb.firebaseio.com",
+            projectId: "raffle-a16f3",
+            storageBucket: "raffle-a16f3.firebasestorage.app",
+            messagingSenderId: "165469186781",
+            appId: "1:165469186781:web:0f7186266555164009c934",
+            measurementId: "G-ST76KRC3LH"
         };
         firebase.initializeApp(firebaseConfig);
         const database = firebase.database();
 
         const CELLS_PER_PAGE = 25;
-        const TOTAL_CELLS = 300;
-        const TOTAL_PAGES = 12;
+        const TOTAL_CELLS = 250;
+        const TOTAL_PAGES = 10;
+        /** Same timing as displayPrize.html showContent (0.5s ease-in-out + 50ms delay). */
+        const PAGE_TRANSITION_MS = 500;
+        const PAGE_ACTIVE_DELAY_MS = 50;
+        const PAGE_ANIM_LOCK_MS = PAGE_ACTIVE_DELAY_MS + PAGE_TRANSITION_MS + 30;
+
         let currentPage = 0;
         let prizes = [];
         let results = [];
         let cells = [];
+        let gridPages = [];
+        let pageAnimating = false;
+        let pageTransitionTimeouts = [];
+        let pageTransitionToken = 0;
+
+        function clearPageTransitionTimeouts() {
+            pageTransitionTimeouts.forEach((id) => clearTimeout(id));
+            pageTransitionTimeouts = [];
+        }
 
         function buildGrid() {
-            const container = document.getElementById('gridContainer');
-            container.innerHTML = '';
+            const shell = document.getElementById('gridShell');
+            shell.innerHTML = '';
             cells = [];
+            gridPages = [];
 
-            for (let i = 0; i < TOTAL_CELLS; i++) {
-                const cell = document.createElement('div');
-                cell.className = 'prize-cell';
-                cell.dataset.index = i;
-                cell.innerHTML = `
+            for (let p = 0; p < TOTAL_PAGES; p++) {
+                const pageEl = document.createElement('div');
+                pageEl.className = 'grid-page';
+                pageEl.dataset.page = String(p);
+                for (let c = 0; c < CELLS_PER_PAGE; c++) {
+                    const i = p * CELLS_PER_PAGE + c;
+                    const cell = document.createElement('div');
+                    cell.className = 'prize-cell';
+                    cell.dataset.index = i;
+                    cell.innerHTML = `
                     <span class="cell-num">${i + 1}</span>
                     <div class="winner empty-placeholder">—</div>
                     <div class="prize-name">Prize ${i + 1}</div>
                 `;
-                container.appendChild(cell);
-                cells.push(cell);
+                    pageEl.appendChild(cell);
+                    cells.push(cell);
+                }
+                shell.appendChild(pageEl);
+                gridPages.push(pageEl);
             }
-
         }
 
-        function goToPage(p) {
-            currentPage = p;
-            const start = p * CELLS_PER_PAGE;
-            const end = start + CELLS_PER_PAGE;
+        function updatePageIndicator(p) {
+            document.getElementById('pageIndicator').textContent = `(${p + 1}/${TOTAL_PAGES})`;
+        }
 
-            cells.forEach((cell, i) => {
-                cell.style.display = (i >= start && i < end) ? 'flex' : 'none';
+        /**
+         * Same pattern as displayPrize.html showContent: outgoing fades (0.5s),
+         * incoming shown as grid then .active after 50ms for overlap crossfade.
+         * @param {number} p - page index 0..TOTAL_PAGES-1
+         * @param {{ animate?: boolean }} [opts]
+         */
+        function goToPage(p, opts) {
+            opts = opts || {};
+            const shouldAnimate = opts.animate !== false;
+
+            if (!shouldAnimate) {
+                pageTransitionToken++;
+                clearPageTransitionTimeouts();
+                currentPage = p;
+                gridPages.forEach((pageEl, i) => {
+                    pageEl.classList.remove('active');
+                    if (i === p) {
+                        pageEl.style.display = 'grid';
+                        pageEl.style.transition = 'none';
+                        pageEl.classList.add('active');
+                        void pageEl.offsetHeight;
+                        pageEl.style.transition = '';
+                    } else {
+                        pageEl.style.display = 'none';
+                    }
+                });
+                updatePageIndicator(p);
+                pageAnimating = false;
+                return;
+            }
+
+            if (pageAnimating) return;
+            pageAnimating = true;
+            clearPageTransitionTimeouts();
+            const myToken = ++pageTransitionToken;
+
+            gridPages.forEach((pageEl, i) => {
+                if (i === p) {
+                    pageEl.style.display = 'grid';
+                    pageTransitionTimeouts.push(
+                        setTimeout(() => {
+                            if (myToken !== pageTransitionToken) return;
+                            pageEl.classList.add('active');
+                        }, PAGE_ACTIVE_DELAY_MS)
+                    );
+                } else {
+                    pageEl.classList.remove('active');
+                    pageTransitionTimeouts.push(
+                        setTimeout(() => {
+                            if (myToken !== pageTransitionToken) return;
+                            pageEl.style.display = 'none';
+                        }, PAGE_TRANSITION_MS)
+                    );
+                }
             });
 
-            document.getElementById('pageIndicator').textContent = `(${p + 1}/${TOTAL_PAGES})`;
+            currentPage = p;
+            updatePageIndicator(p);
+
+            pageTransitionTimeouts.push(
+                setTimeout(() => {
+                    if (myToken !== pageTransitionToken) return;
+                    pageAnimating = false;
+                }, PAGE_ANIM_LOCK_MS)
+            );
         }
 
         function render() {
@@ -278,16 +380,19 @@
         });
 
         function prevPage() {
-            currentPage = (currentPage - 1 + TOTAL_PAGES) % TOTAL_PAGES;
-            goToPage(currentPage);
+            if (pageAnimating) return;
+            const p = (currentPage - 1 + TOTAL_PAGES) % TOTAL_PAGES;
+            goToPage(p);
         }
 
         function nextPage() {
-            currentPage = (currentPage + 1) % TOTAL_PAGES;
-            goToPage(currentPage);
+            if (pageAnimating) return;
+            const p = (currentPage + 1) % TOTAL_PAGES;
+            goToPage(p);
         }
 
         document.addEventListener('keydown', (e) => {
+            if (pageAnimating) return;
             if (e.key === 'ArrowLeft') prevPage();
             if (e.key === 'ArrowRight') nextPage();
         });
@@ -329,7 +434,7 @@
         resetIdle();
 
         buildGrid();
-        goToPage(0);
+        goToPage(0, { animate: false });
     </script>
 </body>
 </html>

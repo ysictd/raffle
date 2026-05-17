@@ -171,22 +171,29 @@
             background: linear-gradient(135deg, #2E7D32, #1B5E20);
         }
 
-        #fullscreenButton {
+        #container1 #fullscreenButton {
             position: absolute;
             bottom: 10px;
             right: 10px;
-            background: none;
-            border: none;
+            background: #333333;
+            border: 1px solid #4a4a4a;
+            border-radius: 8px;
             color: #fff;
             font-size: 1.5rem;
             cursor: pointer;
-            transition: transform 0.3s, color 0.3s;
-            padding: 8px;
+            transition: transform 0.3s, color 0.3s, background-color 0.3s;
+            width: 44px;
+            height: 44px;
+            padding: 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
         }
 
-        #fullscreenButton:hover {
+        #container1 #fullscreenButton:hover {
             transform: scale(1.2);
-            color: #ffcc00;
+            color: #ffffff;
+            background: #444444;
         }
 
         #container2 {
@@ -360,15 +367,23 @@
         <textarea class="form-control" id="inputNames" rows="5" placeholder="Enter names or numbers here..."></textarea>
         <div class="mt-4">
             <label for="numberOfDraws" style="color: antiquewhite;">No. of Draw:</label>
-            <input type="number" class="form-control" id="numberOfDraws" min="1" value="1" style="margin-top: 10px;">
+            <label for="drawCountPreset" class="d-block mt-2 mb-1" style="color: antiquewhite; font-size: 0.9rem;">Quick preset</label>
+            <select class="form-control" id="drawCountPreset" style="margin-top: 4px;">
+                <option value="custom">Custom… (type any count below)</option>
+                <option value="1">1 draw — sets font to 275px</option>
+                <option value="25">25 draws — sets font to 62px</option>
+            </select>
+            <p class="mb-2 mt-1" style="font-size: 0.78rem; color: rgba(250, 235, 215, 0.55);">Presets set draw count and font; you can still edit the number box for other values.</p>
+            <input type="number" class="form-control" id="numberOfDraws" min="1" value="1" style="margin-top: 6px;">
         </div>
         <div class="mt-4">
             <label for="slotDurationInput" style="color: antiquewhite;">Slot Machine Duration (seconds):</label>
-            <input type="number" class="form-control" id="slotDurationInput" min="3" max="15" value="5" style="margin-top: 10px;">
+            <input type="number" class="form-control" id="slotDurationInput" min="3" max="15" value="8" style="margin-top: 10px;">
         </div>
         <div class="mt-4">
             <label for="fontSizeInput" style="color: antiquewhite;">Font Size (px):</label>
             <input type="number" class="form-control" id="fontSizeInput" min="10" value="71" style="margin-top: 10px;">
+            <p class="mt-2 mb-0" style="font-size: 0.8rem; color: rgba(250, 235, 215, 0.65); line-height: 1.35;">Note: Font size 62px for 25 draws; font size 275px for 1 draw.</p>
         </div>
         <br><br>
         <h3 style="color: antiquewhite;">Previous Draws:</h3>
@@ -380,13 +395,14 @@
 
     <script>
         const firebaseConfig = {
-            apiKey: "AIzaSyC5Vuf0oNnh4imHtZs9jnkVWC9VxrDkLjA",
-            authDomain: "makysdraw-87237.firebaseapp.com",
-            databaseURL: "https://makysdraw-87237-default-rtdb.firebaseio.com",
-            projectId: "makysdraw-87237",
-            storageBucket: "makysdraw-87237.firebasestorage.app",
-            messagingSenderId: "1044977366090",
-            appId: "1:1044977366090:web:37af3eaa9c3f5bfc7822b3"
+            apiKey: "AIzaSyBOpFjJloTWNmyAusRi-HERGuNQxTp5gy8",
+            authDomain: "raffle-a16f3.firebaseapp.com",
+            databaseURL: "https://raffle-a16f3-default-rtdb.firebaseio.com",
+            projectId: "raffle-a16f3",
+            storageBucket: "raffle-a16f3.firebasestorage.app",
+            messagingSenderId: "165469186781",
+            appId: "1:165469186781:web:0f7186266555164009c934",
+            measurementId: "G-ST76KRC3LH"
         };
 
         const app = firebase.initializeApp(firebaseConfig);
@@ -395,7 +411,96 @@
         let items = [];
         let drawnItems = [];
         let allResults = [];
+        let forbiddenItems = [];
         let currentFontSize = 71;
+        const FONT_SIZE_ONE_DRAW = 275;
+        const FONT_SIZE_25_DRAWS = 62;
+        let manualFontOverride = false;
+        let isEditingItems = false;
+
+        function getForbiddenSet() {
+            return new Set(forbiddenItems.map(item => normalizeTicket(item)));
+        }
+
+        /** Forbidden tickets stay in `items` for tracking but are hidden from this textarea. */
+        function getItemsForbiddenOnlyInPool() {
+            const fs = getForbiddenSet();
+            return items.filter(item => fs.has(normalizeTicket(item)));
+        }
+
+        function getItemsTextareaDisplayValue() {
+            const fs = getForbiddenSet();
+            return items.filter(item => !fs.has(normalizeTicket(item))).join(', ');
+        }
+
+        function mergeTextareaEligibleWithForbiddenInPool(parsedEligible) {
+            const forbiddenOnly = getItemsForbiddenOnlyInPool();
+            items = removeDuplicates(parsedEligible.concat(forbiddenOnly));
+        }
+
+        function syncItemsTextareaFromState() {
+            const inputEl = document.getElementById('inputNames');
+            if (!inputEl) return;
+            if (isEditingItems) return;
+            const nextValue = getItemsTextareaDisplayValue();
+            if (inputEl.value !== nextValue) {
+                inputEl.value = nextValue;
+            }
+        }
+
+        function syncDrawPresetSelect() {
+            const sel = document.getElementById('drawCountPreset');
+            if (!sel) return;
+            if (manualFontOverride) {
+                sel.value = 'custom';
+                return;
+            }
+            const n = parseInt(document.getElementById('numberOfDraws').value, 10) || 0;
+            const f = parseInt(document.getElementById('fontSizeInput').value, 10) || 0;
+            if (n === 1 && f === FONT_SIZE_ONE_DRAW) sel.value = '1';
+            else if (n === 25 && f === FONT_SIZE_25_DRAWS) sel.value = '25';
+            else sel.value = 'custom';
+        }
+
+        function applyDrawCountPreset(val) {
+            const numEl = document.getElementById('numberOfDraws');
+            const fontEl = document.getElementById('fontSizeInput');
+            if (val === '1') {
+                numEl.value = 1;
+                fontEl.value = FONT_SIZE_ONE_DRAW;
+                currentFontSize = FONT_SIZE_ONE_DRAW;
+            } else if (val === '25') {
+                numEl.value = 25;
+                fontEl.value = FONT_SIZE_25_DRAWS;
+                currentFontSize = FONT_SIZE_25_DRAWS;
+            }
+        }
+
+        function getConsoleSettingsFromInputs() {
+            return {
+                numberOfDraws: Math.max(1, parseInt(document.getElementById('numberOfDraws').value, 10) || 1),
+                slotDurationSec: Math.max(3, Math.min(15, parseInt(document.getElementById('slotDurationInput').value, 10) || 8)),
+                fontSizePx: Math.max(10, parseInt(document.getElementById('fontSizeInput').value, 10) || 71),
+                updatedAt: Date.now()
+            };
+        }
+
+        function applyConsoleSettings(settings) {
+            if (!settings) return;
+            const numberOfDraws = Math.max(1, parseInt(settings.numberOfDraws, 10) || 1);
+            const slotDurationSec = Math.max(3, Math.min(15, parseInt(settings.slotDurationSec, 10) || 8));
+            const fontSizePx = Math.max(10, parseInt(settings.fontSizePx, 10) || 71);
+            document.getElementById('numberOfDraws').value = numberOfDraws;
+            document.getElementById('slotDurationInput').value = slotDurationSec;
+            document.getElementById('fontSizeInput').value = fontSizePx;
+            currentFontSize = fontSizePx;
+            manualFontOverride = false;
+            syncDrawPresetSelect();
+        }
+
+        function writeConsoleSettings() {
+            database.ref('drawSession/settings').set(getConsoleSettingsFromInputs());
+        }
 
         function playSound(soundFile) {
             const audio = new Audio(soundFile);
@@ -422,29 +527,33 @@
             firebase.database().ref('drawResults').on('value', (snapshot) => {
                 const data = snapshot.val();
                 if (data) {
-                    // FIRST: SANITIZE DATA FOR BACKWARD COMPATIBILITY
-                    let rawItems = data.items || [];
-                    
-                    // Convert any objects back to strings (for backward compatibility)
+                    const rawItems = data.items || [];
                     items = rawItems.map(item => {
-                        if (typeof item === 'object' && item !== null && item.data) {
-                            console.log('Converting object to string:', item.data);
-                            return item.data; // Extract string from old object format
+                        if (typeof item === 'object' && item !== null) {
+                            if (item.content != null) return String(item.content);
+                            if (item.data != null) return String(item.data);
                         }
-                        return String(item); // Ensure it's a string
+                        return String(item);
                     });
-                    
-                    // Remove duplicates after sanitization
                     items = removeDuplicates(items.filter(item => item.trim() !== ''));
-                    
+
                     drawnItems = data.drawnItems || [];
                     allResults = data.allResults || [];
-                    document.getElementById('inputNames').value = items.join(', ');
+                    forbiddenItems = removeDuplicates((data.forbiddenItems || []).map(item => {
+                        if (typeof item === 'object' && item !== null) {
+                            if (item.content != null) return String(item.content);
+                            if (item.data != null) return String(item.data);
+                        }
+                        return String(item);
+                    }).filter(item => item.trim() !== ''));
+                    syncItemsTextareaFromState();
                     updatePreviousResults();
-                    
-                    // Write sanitized data back to Firebase
-                    writeDataToFirebase();
                 }
+            });
+            database.ref('drawSession/settings').on('value', (snapshot) => {
+                const settings = snapshot.val();
+                if (!settings) return;
+                applyConsoleSettings(settings);
             });
         };
 
@@ -452,7 +561,8 @@
             firebase.database().ref('drawResults').update({
                 items: items,
                 drawnItems: drawnItems,
-                allResults: allResults
+                allResults: allResults,
+                forbiddenItems: forbiddenItems
             });
         }
 
@@ -460,10 +570,25 @@
             return [...new Set(array)];
         }
 
+        function normalizeTicket(value) {
+            return String(value || '').trim().toLowerCase();
+        }
+
         document.getElementById('inputNames').addEventListener('input', function () {
             const input = this.value;
-            items = removeDuplicates(input.split(/[,|\n]+/).map(item => item.trim()).filter(item => item));
+            const parsed = removeDuplicates(input.split(/[,|\n]+/).map(item => item.trim()).filter(Boolean));
+            mergeTextareaEligibleWithForbiddenInPool(parsed);
             writeDataToFirebase();
+        });
+        document.getElementById('inputNames').addEventListener('focus', function () {
+            isEditingItems = true;
+        });
+        document.getElementById('inputNames').addEventListener('blur', function () {
+            isEditingItems = false;
+            const expected = getItemsTextareaDisplayValue();
+            if (this.value !== expected) {
+                this.value = expected;
+            }
         });
 
         // Create an audio object for the slot machine sound
@@ -472,7 +597,8 @@
 
         document.getElementById('drawButton').addEventListener('click', function () {
             const numberOfDraws = parseInt(document.getElementById('numberOfDraws').value, 10);
-            const availableCount = items.filter(item => !drawnItems.includes(item)).length;
+            const forbiddenSet = getForbiddenSet();
+            const availableCount = items.filter(item => !drawnItems.includes(item) && !forbiddenSet.has(normalizeTicket(item))).length;
             if (availableCount === 0) {
                 alert("No items left to draw. Add more items or clear drawn history.");
                 return;
@@ -499,7 +625,7 @@
             // Start playing slot machine sound
             slotMachineSound.play().catch(error => console.warn("Audio autoplay blocked:", error));
 
-            const slotDuration = Math.max(3, Math.min(15, parseInt(document.getElementById('slotDurationInput').value, 10) || 5)) * 1000;
+            const slotDuration = Math.max(3, Math.min(15, parseInt(document.getElementById('slotDurationInput').value, 10) || 8)) * 1000;
 
             // Set a timeout to close the modal after configured duration and proceed with the draw function
             setTimeout(() => {
@@ -516,7 +642,7 @@
                     return;
                 }
 
-                const availableItems = items.filter(item => !drawnItems.includes(item));
+                const availableItems = items.filter(item => !drawnItems.includes(item) && !forbiddenSet.has(normalizeTicket(item)));
                 const shuffledItems = availableItems.sort(() => 0.5 - Math.random());
                 const selectedItems = shuffledItems.slice(0, numberOfDraws);
 
@@ -574,8 +700,7 @@
                     playSound('fanfare-sound.mp3');
                 }, 400);
 
-                // Update the textarea to show remaining items
-                document.getElementById('inputNames').value = items.join(', ');
+                syncItemsTextareaFromState();
                 
                 // Show the remove drawn button if there are drawn items
                 document.getElementById('removeDrawnButton').style.display = drawnItems.length > 0 ? 'inline-block' : 'none';
@@ -651,7 +776,7 @@
             drawnItems = [];
             allResults = [];
             writeDataToFirebase();
-            document.getElementById('inputNames').value = items.join(', ');
+            syncItemsTextareaFromState();
             document.getElementById('previousResults').innerHTML = `<li class='list-group-item empty'>No results yet</li>`;
             document.getElementById('result').innerHTML = '';
             document.getElementById('result').style.display = 'none';
@@ -659,13 +784,34 @@
             alert("Draw history has been cleared. All drawn items have been restored to the pool.");
         });
 
+        document.getElementById('drawCountPreset').addEventListener('change', function () {
+            if (this.value === 'custom') return;
+            manualFontOverride = false;
+            applyDrawCountPreset(this.value);
+            syncDrawPresetSelect();
+            writeConsoleSettings();
+        });
+
+        document.getElementById('numberOfDraws').addEventListener('input', function () {
+            syncDrawPresetSelect();
+            writeConsoleSettings();
+        });
+
+        document.getElementById('slotDurationInput').addEventListener('input', function () {
+            writeConsoleSettings();
+        });
+
         document.getElementById('fontSizeInput').addEventListener('input', function () {
             currentFontSize = parseInt(this.value, 10) || 71;
+            manualFontOverride = true;
+            syncDrawPresetSelect();
+            writeConsoleSettings();
         });
 
         // Initialize currentFontSize from input on load
         document.addEventListener('DOMContentLoaded', function () {
             currentFontSize = parseInt(document.getElementById('fontSizeInput').value, 10) || 71;
+            syncDrawPresetSelect();
         });
 
         function fadeInCharacterByCharacter(text, container) {
