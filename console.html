@@ -328,6 +328,7 @@
             color: #f0e6b4;
         }
     </style>
+    <script src="firebase-config.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.21.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.21.0/firebase-database-compat.js"></script>
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
@@ -419,17 +420,7 @@
             document.title = 'MAKYS — Projector (display)';
         }
 
-        const firebaseConfig = {
-            apiKey: "AIzaSyBOpFjJloTWNmyAusRi-HERGuNQxTp5gy8",
-            authDomain: "raffle-a16f3.firebaseapp.com",
-            databaseURL: "https://raffle-a16f3-default-rtdb.firebaseio.com",
-            projectId: "raffle-a16f3",
-            storageBucket: "raffle-a16f3.firebasestorage.app",
-            messagingSenderId: "165469186781",
-            appId: "1:165469186781:web:0f7186266555164009c934",
-            measurementId: "G-ST76KRC3LH"
-        };
-
+        const firebaseConfig = window.RAFFLE_FIREBASE_CONFIG;
         const app = firebase.initializeApp(firebaseConfig);
         const database = firebase.database();
 
@@ -491,11 +482,13 @@
 
         function writeDataToFirebase() {
             if (!isControl) return;
-            database.ref('drawResults').update({
+            return database.ref('drawResults').update({
                 items: items,
                 drawnItems: drawnItems,
                 allResults: allResults,
                 forbiddenItems: forbiddenItems
+            }).catch(function (err) {
+                handleFirebaseError('draw pool / results', err);
             });
         }
 
@@ -551,7 +544,10 @@
 
         function writeConsoleSettings() {
             if (!isControl) return;
-            database.ref('drawSession/settings').set(getConsoleSettingsFromInputs());
+            return database.ref('drawSession/settings').set(getConsoleSettingsFromInputs())
+                .catch(function (err) {
+                    handleFirebaseError('console settings', err);
+                });
         }
 
         function removeDuplicates(array) {
@@ -778,7 +774,9 @@
                 status: 'pending',
                 createdAt: Date.now()
             };
-            database.ref('drawSession/current').set(payload);
+            database.ref('drawSession/current').set(payload).catch(function (err) {
+                handleFirebaseError('starting draw', err);
+            });
         }
 
         document.getElementById('drawButton').addEventListener('click', function () {
