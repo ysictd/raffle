@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-site-title-suffix="Staff login">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Staff Login — Raffle</title>
+    <title>Staff Login</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Roboto:wght@400&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -75,6 +75,7 @@
             cursor: pointer;
         }
         .login-box .btn-login:hover { opacity: 0.95; color: #fff; }
+        .login-box .btn-login:disabled { opacity: 0.6; cursor: wait; }
         .login-box .error {
             color: #f87171;
             font-size: 0.9rem;
@@ -82,30 +83,50 @@
             text-align: center;
             display: none;
         }
+        .loading-note {
+            color: rgba(255,255,255,0.5);
+            font-size: 0.85rem;
+            text-align: center;
+            margin-bottom: 12px;
+        }
     </style>
 </head>
 <body>
     <div class="login-box">
-        <h1>Raffle</h1>
+        <h1 data-site-name>Raffle</h1>
         <p>Staff access — enter the password to continue.</p>
+        <p class="loading-note" id="loadingNote">Loading…</p>
         <form id="loginForm" onsubmit="return false;">
             <label for="staffPassword">Password</label>
-            <input type="password" id="staffPassword" placeholder="Password" autocomplete="current-password" autofocus>
-            <button type="submit" class="btn-login">Log in</button>
+            <input type="password" id="staffPassword" placeholder="Password" autocomplete="current-password" autofocus disabled>
+            <button type="submit" class="btn-login" id="loginBtn" disabled>Log in</button>
             <p class="error" id="loginError">Incorrect password.</p>
         </form>
     </div>
+
     <script src="site-config.js"></script>
+    <script src="firebase-config.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.21.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.21.0/firebase-database-compat.js"></script>
+    <script src="site-branding.js"></script>
     <script>
-        (function() {
-            var STAFF_PASSWORD = (window.RAFFLE_SITE && window.RAFFLE_SITE.staffPassword) || 'raffle';
+        (function () {
             var form = document.getElementById('loginForm');
             var input = document.getElementById('staffPassword');
             var errEl = document.getElementById('loginError');
+            var loginBtn = document.getElementById('loginBtn');
+            var loadingNote = document.getElementById('loadingNote');
 
-            form.addEventListener('submit', function() {
+            initSiteBranding().then(function () {
+                loadingNote.style.display = 'none';
+                input.disabled = false;
+                loginBtn.disabled = false;
+                input.focus();
+            });
+
+            form.addEventListener('submit', function () {
                 errEl.style.display = 'none';
-                if (input.value === STAFF_PASSWORD) {
+                if (input.value === getStaffPassword()) {
                     try { sessionStorage.setItem('staffAuth', '1'); } catch (e) {}
                     window.location.href = 'index.html';
                 } else {

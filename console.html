@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-site-title-suffix="Console">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -328,6 +328,7 @@
             color: #f0e6b4;
         }
     </style>
+    <script src="site-config.js"></script>
     <script src="firebase-config.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.21.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.21.0/firebase-database-compat.js"></script>
@@ -349,8 +350,8 @@
         <div class="sparkles" id="sparkles"></div>
 
         <!-- Heading -->
-        <h1 style="text-align: center; color: white;">Lucky Draw</h1>
-        <p style="text-align: center; color: rgba(255,255,255,0.85); font-size: 1.1rem; margin-bottom: 1.5rem;">Raffle</p>
+        <h1 style="text-align: center; color: white;" data-site-event-heading>Lucky Draw</h1>
+        <p style="text-align: center; color: rgba(255,255,255,0.85); font-size: 1.1rem; margin-bottom: 1.5rem;" data-site-name>Raffle</p>
 
         <!-- Buttons -->
         <div class="text-center mb-4 mt-4">
@@ -416,7 +417,9 @@
 
         if (isDisplay) {
             document.body.classList.add('display-mode');
-            document.title = 'Raffle — Console (display)';
+            document.documentElement.setAttribute('data-site-title-suffix', 'Console (display)');
+        } else {
+            document.documentElement.setAttribute('data-site-title-suffix', 'Console (control)');
         }
 
         const firebaseConfig = window.RAFFLE_FIREBASE_CONFIG;
@@ -1055,6 +1058,8 @@
 
         })();
     </script>
+    <script src="site-branding.js"></script>
+    <script>initSiteBranding();</script>
 </body>
 </html>
 

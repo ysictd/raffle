@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-site-title-suffix="Staff hub">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -112,8 +112,8 @@
 <body>
     <script>if(!sessionStorage.getItem('staffAuth'))location.replace('StaffLogin.html');</script>
     <div class="hub-container">
-        <h1>Raffle</h1>
-        <p class="subtitle">Lucky draw — staff hub</p>
+        <h1 data-site-name>Raffle</h1>
+        <p class="subtitle" data-site-tagline>Lucky draw — staff hub</p>
 
         <div class="nav-cards">
             <a href="Draw.html" class="nav-card">
@@ -196,7 +196,22 @@
                 </div>
                 <i class="fas fa-chevron-right" style="font-size: 1rem; color: rgba(255,255,255,0.5); margin-left: auto;"></i>
             </a>
+
+            <a href="EventSettings.html" class="nav-card">
+                <i class="fas fa-sliders-h"></i>
+                <div class="nav-card-content">
+                    <h3>Event settings</h3>
+                    <p>Change event titles and staff password</p>
+                </div>
+                <i class="fas fa-chevron-right" style="font-size: 1rem; color: rgba(255,255,255,0.5); margin-left: auto;"></i>
+            </a>
         </div>
     </div>
+    <script src="site-config.js"></script>
+    <script src="firebase-config.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.21.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.21.0/firebase-database-compat.js"></script>
+    <script src="site-branding.js"></script>
+    <script>initSiteBranding();</script>
 </body>
 </html>

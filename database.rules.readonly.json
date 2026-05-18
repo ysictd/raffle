@@ -7,6 +7,10 @@
     "drawSession": {
       ".read": true,
       ".write": false
+    },
+    "siteSettings": {
+      ".read": true,
+      ".write": false
     }
   }
 }
