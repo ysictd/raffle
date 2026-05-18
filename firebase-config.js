@@ -17,9 +17,9 @@ window.handleFirebaseError = function (context, err) {
     if (code === 'PERMISSION_DENIED' || /permission/i.test(msg)) {
         alert(
             'Firebase could not save (“' + context + '”).\n\n' +
-            'Permission denied — open Firebase Console → Realtime Database → Rules and use test rules:\n' +
-            '{ "rules": { ".read": true, ".write": true } }\n\n' +
-            'Then publish and try again.'
+            'Permission denied — Firebase Console → Realtime Database → Rules.\n' +
+            'Publish database.rules.json from the raffle repo (drawResults + drawSession read/write).\n\n' +
+            'Then hard-refresh and try again.'
         );
     } else {
         alert('Firebase could not save (“' + context + '”): ' + msg);

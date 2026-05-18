@@ -1,0 +1,12 @@
+{
+  "rules": {
+    "drawResults": {
+      ".read": true,
+      ".write": true
+    },
+    "drawSession": {
+      ".read": true,
+      ".write": true
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "rules": {
+    "drawResults": {
+      ".read": true,
+      ".write": true
+    },
+    "drawSession": {
+      ".read": true,
+      ".write": true
+    },
+    "items": {
+      ".read": true,
+      ".write": true
+    },
+    "qrCodes": {
+      ".read": true,
+      ".write": true
+    },
+    "scanHistory": {
+      ".read": true,
+      ".write": true
+    },
+    "activeScanners": {
+      ".read": true,
+      ".write": true
+    }
+  }
+}
