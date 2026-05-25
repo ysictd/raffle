@@ -28,25 +28,34 @@
         return getSiteSettings().staffPassword;
     };
 
+    function setBrandingText(el, text) {
+        el.textContent = text;
+        el.style.whiteSpace = 'pre-line';
+    }
+
+    function toSingleLine(text) {
+        return String(text).replace(/\s+/g, ' ').trim();
+    }
+
     window.applySiteBranding = function (settings) {
         settings = settings || getSiteSettings();
 
         document.querySelectorAll('[data-site-name]').forEach(function (el) {
-            el.textContent = settings.name;
+            setBrandingText(el, settings.name);
         });
         document.querySelectorAll('[data-site-tagline]').forEach(function (el) {
-            el.textContent = settings.tagline;
+            setBrandingText(el, settings.tagline);
         });
         document.querySelectorAll('[data-site-guest-tagline]').forEach(function (el) {
-            el.textContent = settings.guestTagline;
+            setBrandingText(el, settings.guestTagline);
         });
         document.querySelectorAll('[data-site-event-heading]').forEach(function (el) {
-            el.textContent = settings.eventHeading;
+            setBrandingText(el, settings.eventHeading);
         });
 
         var suffix = document.documentElement.getAttribute('data-site-title-suffix');
         if (suffix) {
-            document.title = settings.name + ' — ' + suffix;
+            document.title = toSingleLine(settings.name) + ' — ' + suffix;
         }
     };
 

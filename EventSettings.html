@@ -60,7 +60,8 @@
             color: rgba(255,255,255,0.5);
             margin: -4px 0 12px 0;
         }
-        input {
+        input,
+        textarea {
             width: 100%;
             padding: 12px 14px;
             font-size: 1rem;
@@ -70,8 +71,15 @@
             color: #fff;
             box-sizing: border-box;
             margin-bottom: 16px;
+            font-family: inherit;
+            line-height: 1.4;
         }
-        input:focus {
+        textarea {
+            min-height: 4.5rem;
+            resize: vertical;
+        }
+        input:focus,
+        textarea:focus {
             outline: none;
             border-color: #c9a227;
             box-shadow: 0 0 0 2px rgba(201, 162, 39, 0.25);
@@ -108,20 +116,20 @@
             <p class="intro">Change titles and the staff password here. Saves online so every computer sees the same text. Guest check-ticket page uses event name and subtitle too.</p>
 
             <label for="fieldName">Event name</label>
-            <p class="hint">Hub title, draw screen label, guest page heading</p>
-            <input type="text" id="fieldName" autocomplete="off">
+            <p class="hint">Hub title, draw screen label, guest page heading. Press Enter for a new line.</p>
+            <textarea id="fieldName" rows="2" autocomplete="off"></textarea>
 
             <label for="fieldHeading">Main draw heading</label>
-            <p class="hint">Large text on Draw and Console screens</p>
-            <input type="text" id="fieldHeading" autocomplete="off">
+            <p class="hint">Large text on Draw and Console screens. Press Enter for a new line.</p>
+            <textarea id="fieldHeading" rows="2" autocomplete="off"></textarea>
 
             <label for="fieldTagline">Hub subtitle</label>
-            <p class="hint">Text under the title on the staff home page</p>
-            <input type="text" id="fieldTagline" autocomplete="off">
+            <p class="hint">Text under the title on the staff home page. Press Enter for a new line.</p>
+            <textarea id="fieldTagline" rows="2" autocomplete="off"></textarea>
 
             <label for="fieldGuestTagline">Guest page subtitle</label>
-            <p class="hint">Text on the public check-ticket page</p>
-            <input type="text" id="fieldGuestTagline" autocomplete="off">
+            <p class="hint">Text on the public check-ticket page. Press Enter for a new line.</p>
+            <textarea id="fieldGuestTagline" rows="2" autocomplete="off"></textarea>
 
             <label for="fieldPassword">Staff password</label>
             <p class="hint">Used to log in — share only with staff</p>
@@ -158,16 +166,25 @@
             initSiteBranding().then(fillForm);
 
             saveBtn.addEventListener('click', function () {
+                function trimField(id) {
+                    return document.getElementById(id).value.replace(/^\s+|\s+$/g, '');
+                }
+
                 var payload = {
-                    name: document.getElementById('fieldName').value.trim(),
-                    eventHeading: document.getElementById('fieldHeading').value.trim(),
-                    tagline: document.getElementById('fieldTagline').value.trim(),
-                    guestTagline: document.getElementById('fieldGuestTagline').value.trim(),
+                    name: trimField('fieldName'),
+                    eventHeading: trimField('fieldHeading'),
+                    tagline: trimField('fieldTagline'),
+                    guestTagline: trimField('fieldGuestTagline'),
                     staffPassword: document.getElementById('fieldPassword').value.trim(),
                     updatedAt: Date.now()
                 };
 
-                if (!payload.name || !payload.eventHeading || !payload.tagline || !payload.guestTagline || !payload.staffPassword) {
+                function isEmpty(text) {
+                    return !text || !text.replace(/\s/g, '').length;
+                }
+
+                if (isEmpty(payload.name) || isEmpty(payload.eventHeading) || isEmpty(payload.tagline) ||
+                    isEmpty(payload.guestTagline) || !payload.staffPassword) {
                     setStatus('Please fill in every field.', false);
                     return;
                 }
