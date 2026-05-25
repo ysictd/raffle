@@ -115,17 +115,29 @@
             <h1>Event settings</h1>
             <p class="intro">Change titles and the staff password here. Saves online so every computer sees the same text. Guest check-ticket page uses event name and subtitle too.</p>
 
-            <label for="fieldName">Event name</label>
-            <p class="hint">Hub title, draw screen label, guest page heading. Press Enter for a new line.</p>
+            <label for="fieldName">Event name (smaller line on Draw)</label>
+            <p class="hint">Staff hub main title, guest page heading, and the line under the big Draw heading. Press Enter for a new line.</p>
             <textarea id="fieldName" rows="2" autocomplete="off"></textarea>
 
-            <label for="fieldHeading">Main draw heading</label>
-            <p class="hint">Large text on Draw and Console screens. Press Enter for a new line.</p>
+            <label for="fieldHeading">Main draw heading (large title on Draw)</label>
+            <p class="hint">Big heading at the top of Draw and Console — this is not the event name line below it. Press Enter for a new line.</p>
             <textarea id="fieldHeading" rows="2" autocomplete="off"></textarea>
+
+            <label for="fieldHeadingFontSize">Draw heading font size (px)</label>
+            <p class="hint">Large title on Draw and Console. Default 40.</p>
+            <input type="number" id="fieldHeadingFontSize" min="8" max="200" value="40">
+
+            <label for="fieldNameFontSize">Event name font size (px)</label>
+            <p class="hint">Smaller line under the Draw heading, and titles on hub, guest, and login pages. Default 18.</p>
+            <input type="number" id="fieldNameFontSize" min="8" max="200" value="18">
 
             <label for="fieldTagline">Hub subtitle</label>
             <p class="hint">Text under the title on the staff home page. Press Enter for a new line.</p>
             <textarea id="fieldTagline" rows="2" autocomplete="off"></textarea>
+
+            <label for="fieldTaglineFontSize">Subtitle font size (px)</label>
+            <p class="hint">Hub subtitle and guest check-ticket subtitle. Default 16.</p>
+            <input type="number" id="fieldTaglineFontSize" min="8" max="200" value="16">
 
             <label for="fieldGuestTagline">Guest page subtitle</label>
             <p class="hint">Text on the public check-ticket page. Press Enter for a new line.</p>
@@ -161,6 +173,9 @@
                 document.getElementById('fieldTagline').value = settings.tagline;
                 document.getElementById('fieldGuestTagline').value = settings.guestTagline;
                 document.getElementById('fieldPassword').value = settings.staffPassword;
+                document.getElementById('fieldHeadingFontSize').value = settings.eventHeadingFontSizePx;
+                document.getElementById('fieldNameFontSize').value = settings.eventNameFontSizePx;
+                document.getElementById('fieldTaglineFontSize').value = settings.taglineFontSizePx;
             }
 
             initSiteBranding().then(fillForm);
@@ -176,6 +191,9 @@
                     tagline: trimField('fieldTagline'),
                     guestTagline: trimField('fieldGuestTagline'),
                     staffPassword: document.getElementById('fieldPassword').value.trim(),
+                    eventHeadingFontSizePx: parseInt(document.getElementById('fieldHeadingFontSize').value, 10) || 40,
+                    eventNameFontSizePx: parseInt(document.getElementById('fieldNameFontSize').value, 10) || 18,
+                    taglineFontSizePx: parseInt(document.getElementById('fieldTaglineFontSize').value, 10) || 16,
                     updatedAt: Date.now()
                 };
 

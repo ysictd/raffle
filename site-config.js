@@ -4,7 +4,10 @@ window.RAFFLE_SITE_DEFAULTS = {
     tagline: 'Lucky draw — staff hub',
     guestTagline: 'Check your lucky number',
     eventHeading: 'Lucky Draw',
-    staffPassword: 'raffle'
+    staffPassword: 'raffle',
+    eventHeadingFontSizePx: 40,
+    eventNameFontSizePx: 18,
+    taglineFontSizePx: 16
 };
 
 window.RAFFLE_SITE = window.RAFFLE_SITE_DEFAULTS;
